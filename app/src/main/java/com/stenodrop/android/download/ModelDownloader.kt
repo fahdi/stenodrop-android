@@ -5,6 +5,9 @@ import com.stenodrop.android.model.validateDownload
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Where the ggml-small model lives upstream. */
 const val MODEL_DOWNLOAD_URL =
@@ -30,6 +33,7 @@ sealed class DownloadProgress {
 class ModelDownloader(
     private val destinationDir: File,
     private val urlProvider: () -> URL = { URL(MODEL_DOWNLOAD_URL) },
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     fun modelFile(): File = File(destinationDir, MODEL_FILE_NAME)
 
@@ -39,7 +43,15 @@ class ModelDownloader(
             validateDownload(httpStatus = 200, byteSize = file.length()) == ModelValidationResult.Valid
     }
 
-    suspend fun download(onProgress: (DownloadProgress) -> Unit) {
+    /**
+     * Runs entirely on [ioDispatcher]. This must never run on the caller's
+     * dispatcher: launched from `viewModelScope.launch { }` (Main), the
+     * blocking HttpURLConnection calls below throw
+     * `NetworkOnMainThreadException` on every real device — an exception
+     * with a *null* message, which used to surface to users as the opaque
+     * "Unknown download error".
+     */
+    suspend fun download(onProgress: (DownloadProgress) -> Unit): Unit = withContext(ioDispatcher) {
         val tempFile = File(destinationDir, "$MODEL_FILE_NAME.part")
         var connection: HttpURLConnection? = null
         try {
@@ -53,7 +65,7 @@ class ModelDownloader(
 
             if (status != 200) {
                 onProgress(DownloadProgress.Failed("Download failed: HTTP $status"))
-                return
+                return@withContext
             }
 
             destinationDir.mkdirs()
@@ -90,7 +102,10 @@ class ModelDownloader(
             }
         } catch (e: Exception) {
             tempFile.delete()
-            onProgress(DownloadProgress.Failed(e.message ?: "Unknown download error"))
+            // Some exceptions (NetworkOnMainThreadException, InterruptedIOException)
+            // carry a null message by design — name the type so a failure is never
+            // reported as a bare "Unknown download error".
+            onProgress(DownloadProgress.Failed(e.message ?: e.javaClass.simpleName))
         } finally {
             connection?.disconnect()
         }
