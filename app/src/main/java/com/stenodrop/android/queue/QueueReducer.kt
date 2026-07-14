@@ -4,7 +4,14 @@ package com.stenodrop.android.queue
 sealed class JobStatus {
     data object Queued : JobStatus()
     data object Transcribing : JobStatus()
-    data class Done(val savedFileName: String) : JobStatus()
+
+    /**
+     * [savedFileUri] is optional (defaults to null) so QueueReducerTest's
+     * existing `Done(savedFileName)` construction keeps compiling unchanged;
+     * production code fills it in so the transcript screen can re-open the
+     * saved .txt via SAF.
+     */
+    data class Done(val savedFileName: String, val savedFileUri: String? = null) : JobStatus()
     data class Failed(val reason: String) : JobStatus()
 }
 
@@ -24,7 +31,7 @@ sealed class QueueAction {
     /** Promote the next Queued job to Transcribing. No-op if one is already active or none queued. */
     data object StartNext : QueueAction()
 
-    data class Complete(val id: String, val savedFileName: String) : QueueAction()
+    data class Complete(val id: String, val savedFileName: String, val savedFileUri: String? = null) : QueueAction()
 
     data class Fail(val id: String, val reason: String) : QueueAction()
 
@@ -58,7 +65,11 @@ fun reduce(state: QueueState, action: QueueAction): QueueState = when (action) {
 
     is QueueAction.Complete -> state.copy(
         jobs = state.jobs.map {
-            if (it.id == action.id) it.copy(status = JobStatus.Done(action.savedFileName)) else it
+            if (it.id == action.id) {
+                it.copy(status = JobStatus.Done(action.savedFileName, action.savedFileUri))
+            } else {
+                it
+            }
         }
     )
 

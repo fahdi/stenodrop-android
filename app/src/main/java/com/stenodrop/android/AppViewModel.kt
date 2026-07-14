@@ -61,4 +61,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun updateQueueJobs(jobs: List<TranscriptionJob>) {
         _queueState.value = _queueState.value.copy(jobs = jobs)
     }
+
+    /** Mirrors the bound TranscriptionService's live queue state (job status updates as the batch runs). */
+    fun updateQueueState(state: QueueState) {
+        _queueState.value = state
+    }
 }

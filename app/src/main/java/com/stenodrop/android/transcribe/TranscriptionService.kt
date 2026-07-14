@@ -96,7 +96,11 @@ class TranscriptionService : Service() {
                 val result = engine.transcribe(file, settings.language, settings.translate)
                 _queueState.value = reduce(
                     _queueState.value,
-                    QueueAction.Complete(file.job.id, result.savedFile.name ?: file.outputName),
+                    QueueAction.Complete(
+                        id = file.job.id,
+                        savedFileName = result.savedFile.name ?: file.outputName,
+                        savedFileUri = result.savedFile.uri.toString(),
+                    ),
                 )
             } catch (e: Exception) {
                 _queueState.value = reduce(
