@@ -24,6 +24,11 @@
             </intent-filter>
         </activity>
 
+        <service
+            android:name=".transcribe.TranscriptionService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
     </application>
 
 </manifest>
