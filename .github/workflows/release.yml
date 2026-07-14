@@ -21,12 +21,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android NDK
-        uses: nttld/setup-ndk@v1
-        with:
-          ndk-version: 25.1.8937393
-          add-to-path: false
-
       - name: Gradle cache
         uses: gradle/actions/setup-gradle@v4
 

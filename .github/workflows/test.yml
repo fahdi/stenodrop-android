@@ -39,16 +39,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android NDK
-        uses: nttld/setup-ndk@v1
-        with:
-          ndk-version: 25.1.8937393
-          add-to-path: false
-
       - name: Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
       - name: Assemble debug APK
+        # ubuntu-latest runners ship with the Android SDK + several NDK
+        # revisions pre-installed; AGP auto-discovers one (no ndkVersion
+        # pin in whisper/build.gradle.kts) rather than depending on a
+        # third-party action to fetch a specific NDK release.
         run: ./gradlew assembleDebug --console=plain
 
       - uses: actions/upload-artifact@v4

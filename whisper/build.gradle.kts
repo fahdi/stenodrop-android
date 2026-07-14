@@ -6,7 +6,10 @@ plugins {
 android {
     namespace = "com.stenodrop.whisper"
     compileSdk = 35
-    ndkVersion = "25.1.8937393"
+    // No explicit ndkVersion pin: let AGP pick up whichever NDK is already
+    // installed (side-by-side NDKs are common -- local dev machines and CI
+    // runners rarely have the exact same revision pre-installed) and
+    // auto-provision one via the SDK manager if none is present.
 
     defaultConfig {
         minSdk = 26
