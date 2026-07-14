@@ -1,9 +1,12 @@
 package com.stenodrop.android
 
 import android.app.Application
+import android.content.Intent
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.stenodrop.android.download.DownloadProgress
+import com.stenodrop.android.download.ModelDownloadService
 import com.stenodrop.android.download.ModelDownloader
 import com.stenodrop.android.queue.QueueState
 import com.stenodrop.android.queue.TranscriptionJob
@@ -35,19 +38,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             settingsRepository.settings.collect { _settings.value = it }
         }
-    }
-
-    fun startDownload() {
+        // The download itself runs in ModelDownloadService (a foreground
+        // service — real devices kill a plain background socket mid-transfer
+        // with "Software caused connection abort"); this just mirrors its
+        // progress into UI state.
         viewModelScope.launch {
-            downloader.download { progress ->
-                _setupState.value = when (progress) {
-                    is DownloadProgress.InProgress ->
-                        SetupUiState.Downloading(progress.bytesRead, progress.totalBytes)
-                    is DownloadProgress.Done -> SetupUiState.Ready
-                    is DownloadProgress.Failed -> SetupUiState.Failed(progress.reason)
+            ModelDownloadService.progress.collect { progress ->
+                if (progress != null) {
+                    _setupState.value = when (progress) {
+                        is DownloadProgress.InProgress ->
+                            SetupUiState.Downloading(progress.bytesRead, progress.totalBytes)
+                        is DownloadProgress.Done -> SetupUiState.Ready
+                        is DownloadProgress.Failed -> SetupUiState.Failed(progress.reason)
+                    }
                 }
             }
         }
+    }
+
+    fun startDownload() {
+        ContextCompat.startForegroundService(
+            getApplication(),
+            Intent(getApplication(), ModelDownloadService::class.java),
+        )
     }
 
     fun setLanguage(language: String) {

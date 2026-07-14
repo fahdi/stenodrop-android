@@ -39,8 +39,8 @@ fun SetupScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "StenoDrop needs a one-time model download (~466MB) to " +
-                "transcribe on-device. This happens once and works offline afterward.",
+            text = "StenoDrop needs to set up its voice recognition software once (about " +
+                "466 MB). After that, everything works completely offline — no internet needed.",
             style = MaterialTheme.typography.bodyLarge,
         )
 
@@ -49,7 +49,7 @@ fun SetupScreen(
         when (state) {
             is SetupUiState.NeedsDownload -> {
                 Button(onClick = onDownloadClick) {
-                    Text("Download model")
+                    Text("Download & Set Up")
                 }
             }
 
@@ -74,9 +74,14 @@ fun SetupScreen(
 
             is SetupUiState.Failed -> {
                 Text(
-                    text = "Download failed: ${state.reason}",
+                    text = "Setup was interrupted: ${state.reason}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                )
+                Text(
+                    text = "No progress was lost — tap Retry to pick up where it left off.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
                 androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 12.dp))
                 Button(onClick = onDownloadClick) {
@@ -85,7 +90,7 @@ fun SetupScreen(
             }
 
             is SetupUiState.Ready -> {
-                Text("Model ready.", style = MaterialTheme.typography.bodyLarge)
+                Text("Setup complete — ready to transcribe.", style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
